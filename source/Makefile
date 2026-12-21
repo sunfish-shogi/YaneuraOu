@@ -255,6 +255,10 @@ else
 		#     定義しなくても-msse4.2と-msimd128により、SSSE3向けの実装が
 		#     wasm simd128にコンパイルされる。
 		CPPFLAGS += -msimd128
+		# 非対応ランタイムではモジュールを読み込めないため、明示指定時のみ有効化する。
+		ifeq ($(WASM_RELAXED_SIMD),1)
+			CPPFLAGS += -mrelaxed-simd
+		endif
 		CPPFLAGS += -DUSE_SSE42 -msse4.2
 		# Stockfish同様、WASMではRelaxedAtomicの軽量経路を使う。
 		# ただしポインター幅より大きな型などは、RelaxedAtomic側の判定でatomicを維持する。

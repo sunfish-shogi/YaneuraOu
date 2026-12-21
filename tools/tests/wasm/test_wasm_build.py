@@ -1,4 +1,4 @@
-"""Check that the WebAssembly packaging script reports make failures."""
+"""Check WebAssembly packaging options and make failure handling."""
 
 import os
 from pathlib import Path
@@ -43,6 +43,8 @@ class WasmBuildTest(unittest.TestCase):
             self.assertEqual(commands[0].split()[0], "clean")
             self.assertEqual(len(commands), 2)
             self.assertIn("tournament", commands[1])
+            self.assertIn("WASM_RELAXED_SIMD=0", commands[1].split())
+            self.assertIn("TARGET=../build/wasm/material9/lib/yaneuraou.material9.js", commands[1].split())
             self.assertNotIn("clean", commands[1])
             self.assertEqual(commands[0].split()[1:], commands[1].split()[2:])
 
@@ -63,7 +65,7 @@ class WasmBuildTest(unittest.TestCase):
             fake_make.chmod(0o755)
             env = dict(os.environ, PATH=str(bindir) + os.pathsep + os.environ["PATH"],
                        MAKE_LOG=str(root / "make.log"))
-            result = subprocess.run([shutil.which("node"), str(SCRIPT), "material9"], cwd=root,
+            result = subprocess.run([shutil.which("node"), str(SCRIPT), "--relaxed-simd", "halfkp.noeval"], cwd=root,
                                     env=env, text=True, capture_output=True, timeout=15)
             self.assertNotEqual(result.returncode, 0)
             self.assertIn("intentional-clean-failure", result.stderr)
@@ -71,6 +73,9 @@ class WasmBuildTest(unittest.TestCase):
             commands = (root / "make.log").read_text().splitlines()
             self.assertEqual(len(commands), 1)
             self.assertEqual(commands[0].split()[0], "clean")
+            self.assertIn("WASM_RELAXED_SIMD=1", commands[0].split())
+            self.assertIn("TARGET=../build/wasm-relaxed-simd/halfkp.noeval/lib/yaneuraou.halfkp.noeval.js",
+                          commands[0].split())
 
 
 if __name__ == "__main__":

@@ -30,6 +30,10 @@
 
 #endif
 
+#if defined(__wasm_relaxed_simd__)
+    #include <wasm_simd128.h>
+#endif
+
 #include "../types.h"
 #include "nnue_common.h"
 
@@ -506,14 +510,10 @@ static_assert(MaxChunkSize == sizeof(vec_t), "MaxChunkSize must equal one vector
 }
 
 [[maybe_unused]] static void m128_add_dpbusd_epi32(__m128i& acc, __m128i a, __m128i b) {
-#if STOCKFISH
-    #if defined(__wasm_relaxed_simd__)
+#if defined(__wasm_relaxed_simd__)
+    // 第1引数は符号付き重み、第2引数は上位ビットが常に0の活性値 (0..127)。
+    // 2積の和もint16に収まるため、maddubsの飽和による差は生じない。
     acc = wasm_i32x4_relaxed_dot_i8x16_i7x16_add(b, a, acc);
-    #else
-    __m128i product0 = _mm_maddubs_epi16(a, b);
-    product0         = _mm_madd_epi16(product0, _mm_set1_epi16(1));
-    acc              = _mm_add_epi32(acc, product0);
-    #endif
 #else
     __m128i product0 = _mm_maddubs_epi16(a, b);
     product0         = _mm_madd_epi16(product0, _mm_set1_epi16(1));

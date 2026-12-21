@@ -79,7 +79,9 @@ const pkgobjs = [
   },
 ];
 
-const args = process.argv.slice(2);
+const relaxedSimd = process.argv.slice(2).includes("--relaxed-simd");
+const args = process.argv.slice(2).filter(arg => arg !== "--relaxed-simd");
+const buildRoot = relaxedSimd ? "build/wasm-relaxed-simd" : "build/wasm";
 const pkglist = args.length ? pkgobjs.filter((e) => (args.indexOf(e.name) >= 0)) : pkgobjs;
 
 if(!fs.existsSync("source/Makefile")) {
@@ -93,8 +95,8 @@ const cpus = Math.min(2, os.availableParallelism ? os.availableParallelism() : o
 
 (async () => {
 for(const pkgobj of pkglist) {
-  const builddirusi = `build/wasm/${pkgobj.name}/`;
-  const builddirlib = `build/wasm/${pkgobj.name}/lib/`;
+  const builddirusi = `${buildRoot}/${pkgobj.name}/`;
+  const builddirlib = `${builddirusi}lib/`;
   const usijs_copy_dirs = [
   ];
   const dts_copy_dirs = [
@@ -268,7 +270,7 @@ export = ${pkgobj.exportname};
   }
   // make
   const sourceDir = fpath.join(cwd, "source");
-  const makeArgs = `COMPILER=em++ TARGET_CPU=WASM YANEURAOU_EDITION=${pkgobj.edition} TARGET=../${builddirlib}yaneuraou.${pkgobj.name}.js EM_EXPORT_NAME=${pkgobj.exportname} ${pkgobj.extra}`;
+  const makeArgs = `COMPILER=em++ TARGET_CPU=WASM WASM_RELAXED_SIMD=${relaxedSimd ? 1 : 0} YANEURAOU_EDITION=${pkgobj.edition} TARGET=../${builddirlib}yaneuraou.${pkgobj.name}.js EM_EXPORT_NAME=${pkgobj.exportname} ${pkgobj.extra}`;
   // cleanとビルドを同時に実行すると、生成中のファイルが削除され得る。
   execSync(`make clean ${makeArgs}`, { cwd: sourceDir, stdio: "inherit" });
   await new Promise((resolve, reject) => {

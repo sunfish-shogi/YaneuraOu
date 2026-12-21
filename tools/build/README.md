@@ -177,6 +177,12 @@ node tools/build/wasm_docker_build.js halfkp.noeval
 
 `halfkp`と`k-p`は評価関数のC++データをダウンロードし、`source/nnue/embedded_nnue.cpp`へ展開します。ダウンロード先は`.dl/`です。`noeval`は評価関数を埋め込まない構成です。
 
+### NNUE の Relaxed SIMD
+
+`node tools/build/wasm_docker_build.js --relaxed-simd halfkp.noeval` で、NNUE の内積に Relaxed SIMD を使う版を生成できます。`wasm_build.js` でも同じオプションを指定できます。出力先は `build/wasm-relaxed-simd/<パッケージ名>/` です。
+
+Makefile を直接使う場合は `COMPILER=em++ TARGET_CPU=WASM WASM_RELAXED_SIMD=1` を指定します。実行環境が Relaxed SIMD に対応していない場合は、既定の SIMD128 版を使ってください。実行時の自動切り替えはありません。
+
 ## 関連資料
 
 - [速度比較・自己対局](../script/README.md)
