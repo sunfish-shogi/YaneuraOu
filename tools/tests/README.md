@@ -29,3 +29,25 @@ python3 -m unittest discover -s tools/tests -p 'test_*.py'
 `engine/usi_stop_smoke.py` はビルド済み通常探索エンジンを引数に取り、即時停止と合法手のない局面での停止・ponderhitを確認する。
 
 `nnue/sfnn_progress_smoke.py` はビルド済みエンジンを引数に取り、進行度ネットワークの読み込みと評価を確認する。`wasm/` の `wasm_*_smoke.js` は各ビルドの動作確認、`build_wasm_deep_mock.py` と `wasm_deep_mock_nn.cpp` はその模擬Deepエンジンのビルドに使う。`deep/dual_engine_mock_smoke.py` はONNX Runtimeを用いたデュアルエンジンの確認に使う。これらの実行方法は `.github/workflows/` の対応ジョブを参照する。
+
+## WASM の Relaxed SIMD 比較
+
+Node.js 24 でリポジトリのルートから実行します。追加パッケージは不要です。測定するモデルの通常版と Relaxed SIMD 版を用意し、各 JS と同じ場所に対応する `.worker.js` と `.wasm` を置いてください。
+
+| モデル | 通常版 | Relaxed SIMD 版 |
+| --- | --- | --- |
+| つようら王11 mini | `build/mini/engine.js` | `build/mini-relaxed/engine.js` |
+| つようら王11 micro | `build/micro/engine.js` | `build/micro-relaxed/engine.js` |
+| 水匠5 | `build/wasm/halfkp.noeval/lib/yaneuraou.halfkp.noeval.js` | `build/wasm-relaxed-simd/halfkp.noeval/lib/yaneuraou.halfkp.noeval.js` |
+
+`eval/mini/`、`eval/micro/`、`eval/suisho5/` にそれぞれ対応する `nn.bin` を置きます。mini と micro は同じ場所に `progress.bin` も必要で、`eval_options.txt` があれば読み込みます。
+
+```sh
+node tools/tests/wasm/wasm_nnue_bench.js mini
+node tools/tests/wasm/wasm_nnue_bench.js micro movetime 750 12
+node tools/tests/wasm/wasm_nnue_bench.js suisho5 nodes 250000 12
+```
+
+引数はモデル、制限方式、1局面あたりの上限、測定回数の順です。既定は `nodes 50000 12`、方式だけを変える場合は `movetime` が750ミリ秒、`depth` が深さ13です。
+
+同じ Node.js プロセスで両版を各2回ウォームアップし、実行順を交互に入れ替えます。ハッシュ16 MB、1スレッド、FV_SCALE=24 で標準4局面を探索します。時間制限以外では局面ごとのノード数、評価値、最善手の一致も検証します。各行の数値は通常版、Relaxed SIMD 版の順です。`ms` は探索時間、`wallMs` は bench 送信から後続の usiok 受信までの経過時間です。最後に各指標の中央値と変化率を表示します。
